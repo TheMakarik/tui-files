@@ -5,7 +5,8 @@ use std::path::PathBuf;
 const UNIX_HIDDEN_FILES_START: char = '.';
 
 pub enum DirEntryContentError {
-    NoAccess
+    NoAccess,
+    UnknownIoError(io::Error),
 }
 
 pub struct DirEntry {
@@ -37,18 +38,18 @@ impl DirEntry {
                             dir_content_vec.push(dir_entry);
                         }
                         Err(error) => {
-                            panic!("{}", error);
+                           Err(DirEntryContentError::UnknownIoError(error))
                         }
                     }
                 }
             },
             Err(error) if error.kind() == ErrorKind::PermissionDenied => {
-                return Result::Err(DirEntryContentError::NoAccess);
+                Result::Err(DirEntryContentError::NoAccess)
             }
             Err(error) => {
-                panic!("{}", error);
+                Err(DirEntryContentError::UnknownIoError(error))
             }
         }
-        return Result::Ok(dir_content_vec);
+         Result::Ok(dir_content_vec);
     }
 }
