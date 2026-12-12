@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::ErrorKind;
+use std::io::{self, ErrorKind};
 use std::path::PathBuf;
 
 const UNIX_HIDDEN_FILES_START: char = '.';
@@ -9,9 +9,11 @@ pub enum DirEntryContentError {
     UnknownIoError(io::Error),
 }
 
+#[derive(Debug, Default)]
 pub struct DirEntry {
     pub path: PathBuf,
 }
+
 
 impl DirEntry {
     pub fn new(path: impl Into<PathBuf>) -> DirEntry {
@@ -38,18 +40,16 @@ impl DirEntry {
                             dir_content_vec.push(dir_entry);
                         }
                         Err(error) => {
-                           Err(DirEntryContentError::UnknownIoError(error))
+                            return Err(DirEntryContentError::UnknownIoError(error))
                         }
                     }
                 }
-            },
+                Ok(dir_content_vec)
+            }
             Err(error) if error.kind() == ErrorKind::PermissionDenied => {
-                Result::Err(DirEntryContentError::NoAccess)
+                Err(DirEntryContentError::NoAccess)
             }
-            Err(error) => {
-                Err(DirEntryContentError::UnknownIoError(error))
-            }
+            Err(error) => Err(DirEntryContentError::UnknownIoError(error)),
         }
-         Result::Ok(dir_content_vec);
     }
 }
